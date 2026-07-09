@@ -1,0 +1,1837 @@
+```html
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoAudit AI — Аудит Яндекс Карт и 2ГИС</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.fontsource.org/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --accent: #06b6d4;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-light {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .glow {
+            box-shadow: 0 0 40px rgba(99, 102, 241, 0.3);
+        }
+
+        .text-gradient {
+            background: linear-gradient(135deg, #6366f1, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, #06b6d4, #0891b2);
+            transition: all 0.3s;
+        }
+
+        .btn-accent:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(6, 182, 212, 0.4);
+        }
+
+        .step-active {
+            background: linear-gradient(135deg, #6366f1, #06b6d4);
+            color: white;
+        }
+
+        .step-done {
+            background: #10b981;
+            color: white;
+        }
+
+        .step-pending {
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .progress-ring {
+            transition: stroke-dashoffset 1s ease-in-out;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+            }
+
+            50% {
+                box-shadow: 0 0 40px rgba(99, 102, 241, 0.6);
+            }
+        }
+
+        .pulse-glow {
+            animation: pulse-glow 2s infinite;
+        }
+
+        .checkbox-custom {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .checkbox-custom:checked {
+            background: linear-gradient(135deg, #6366f1, #06b6d4);
+            border-color: transparent;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3E%3C/svg%3E");
+        }
+
+        .radio-custom {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .radio-custom:checked {
+            border-color: #6366f1;
+            background: radial-gradient(circle, #6366f1 40%, transparent 45%);
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="tel"],
+        input[type="url"],
+        input[type="email"],
+        textarea,
+        select {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: white;
+            border-radius: 12px;
+            padding: 12px 16px;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: rgba(255, 255, 255, 0.35);
+        }
+
+        select option {
+            background: #1e1b4b;
+            color: white;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.4);
+            border-radius: 4px;
+        }
+
+        .nav-item {
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .nav-item::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(135deg, #6366f1, #06b6d4);
+            transition: all 0.3s;
+            transform: translateX(-50%);
+        }
+
+        .nav-item:hover::after,
+        .nav-item.active::after {
+            width: 100%;
+        }
+
+        .card-hover {
+            transition: all 0.3s;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-new {
+            background: rgba(99, 102, 241, 0.2);
+            color: #a5b4fc;
+        }
+
+        .status-audit {
+            background: rgba(6, 182, 212, 0.2);
+            color: #67e8f9;
+        }
+
+        .status-kp {
+            background: rgba(245, 158, 11, 0.2);
+            color: #fcd34d;
+        }
+
+        .status-negotiation {
+            background: rgba(168, 85, 247, 0.2);
+            color: #d8b4fe;
+        }
+
+        .status-client {
+            background: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+        }
+
+        .status-repeat {
+            background: rgba(236, 72, 153, 0.2);
+            color: #f9a8d4;
+        }
+
+        .priority-urgent {
+            border-left: 4px solid #ef4444;
+        }
+
+        .priority-week {
+            border-left: 4px solid #f59e0b;
+        }
+
+        .priority-month {
+            border-left: 4px solid #10b981;
+        }
+
+        .competitor-card {
+            transition: all 0.3s;
+        }
+
+        .competitor-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .icon-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(6, 182, 212, 0.2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .icon-box svg {
+            width: 24px;
+            height: 24px;
+            stroke: #a5b4fc;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .feature-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .feature-icon svg {
+            width: 28px;
+            height: 28px;
+            stroke-width: 2;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    </style>
+</head>
+
+<body class="gradient-bg min-h-screen text-white">
+    <div id="app"></div>
+
+    <script>
+        // ============ ICONS ============
+        const icons = {
+            building: '<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l8-4v18M13 21V3l6 4v14"/><path d="M9 9h1M9 13h1M9 17h1"/></svg>',
+            users: '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+            map: '<svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+            star: '<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+            trophy: '<svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16M10 22V2h4v20"/><path d="M6 2h12v7a6 6 0 0 1-12 0V2z"/></svg>',
+            target: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+            alert: '<svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+            search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+            chart: '<svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+            settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+            file: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+            brain: '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7z"/><line x1="9" y1="21" x2="15" y2="21"/></svg>',
+            dashboard: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+            crm: '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>',
+            zap: '<svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+            rocket: '<svg viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>',
+            download: '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+            printer: '<svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+            arrowLeft: '<svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+            arrowRight: '<svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
+            plus: '<svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+            trash: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+            refresh: '<svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+            check: '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>',
+            x: '<svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+            phone: '<svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+            calendar: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+            list: '<svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
+            clipboard: '<svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>',
+        };
+
+        function icon(name, size = 24) {
+            return `<span class="inline-block" style="width:${size}px;height:${size}px">${(icons[name] || '').replace('viewBox="0 0 24 24"', `viewBox="0 0 24 24" width="${size}" height="${size}"`)}</span>`;
+        }
+
+        // ============ STATE ============
+        const state = {
+            currentPage: 'landing',
+            currentStep: 1,
+            totalSteps: 7,
+            audits: JSON.parse(localStorage.getItem('geoaduit_audits') || '[]'),
+            currentAudit: null,
+            formData: {},
+            searchQuery: '',
+            filterStatus: 'all',
+            filterSort: 'date',
+        };
+
+        function saveAudits() { localStorage.setItem('geoaduit_audits', JSON.stringify(state.audits)); }
+        function navigate(page) { state.currentPage = page; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+        function getDefaultFormData() {
+            return {
+                companyName: '', website: '', phone: '', address: '', industry: '', branches: '1', avgCheck: '', services: '', competitors: '', contactPerson: '',
+                clientSource: [], monthlyClients: '', conversion: '', whoResponds: '', hasCRM: false, crmType: '', hasOnlineBooking: false, hasRepeatSales: false,
+                hasDescription: false, hasServices: false, hasProducts: false, hasPriceList: false, hasPhotos: false, photoCount: '0', lastPhotoUpdate: '', hasVideo: false, hasLogo: false, hasCover: false, hasPromotions: false, hasNews: false, hasBookingBtn: false, hasWebsiteLink: false, hasWhatsApp: false, hasTelegram: false, hasSocials: false,
+                reviewCount: '0', avgRating: '0', hasResponses: false, responseSpeed: '', hasNegative: false, asksForReviews: false, usesQR: false, usesCards: false, usesSMS: false,
+                competitorsList: [],
+                goals: [],
+                problems: [],
+            };
+        }
+
+        // ============ SCORING ============
+        function calculateScore(data) {
+            let scores = { reviews: 0, photos: 0, description: 0, services: 0, news: 0, promotions: 0, responses: 0, seo: 0, completeness: 0, behavioral: 0 };
+            const rc = parseInt(data.reviewCount) || 0;
+            if (rc >= 50) scores.reviews = 20; else if (rc >= 30) scores.reviews = 16; else if (rc >= 15) scores.reviews = 12; else if (rc >= 5) scores.reviews = 8; else if (rc >= 1) scores.reviews = 4;
+            const rating = parseFloat(data.avgRating) || 0;
+            if (rating >= 4.8) scores.reviews = Math.min(20, scores.reviews + 2); else if (rating >= 4.5) scores.reviews = Math.min(20, scores.reviews + 1);
+            if (data.hasPhotos) {
+                const pc = parseInt(data.photoCount) || 0;
+                if (pc >= 20) scores.photos = 10; else if (pc >= 10) scores.photos = 7; else if (pc >= 5) scores.photos = 4; else scores.photos = 2;
+                if (data.hasVideo) scores.photos += 3;
+                if (data.hasCover) scores.photos += 2;
+            }
+            if (data.hasDescription) scores.description = 10;
+            if (data.hasServices) scores.services += 5;
+            if (data.hasPriceList) scores.services += 3;
+            if (data.hasProducts) scores.services += 2;
+            if (data.hasNews) scores.news = 5;
+            if (data.hasPromotions) scores.promotions = 5;
+            if (data.hasResponses) { scores.responses = 6; if (data.responseSpeed === 'fast') scores.responses = 10; else if (data.responseSpeed === 'medium') scores.responses = 8; }
+            let seoScore = 0;
+            if (data.companyName) seoScore += 3; if (data.hasDescription) seoScore += 3; if (data.hasServices) seoScore += 3; if (data.industry) seoScore += 3; if (data.address) seoScore += 3;
+            scores.seo = Math.min(15, seoScore);
+            let compItems = [data.hasLogo, data.hasWebsiteLink, data.hasWhatsApp, data.hasTelegram, data.hasSocials, data.hasBookingBtn, data.hasDescription, data.hasServices, data.hasPhotos, data.hasPriceList];
+            scores.completeness = Math.round((compItems.filter(Boolean).length / compItems.length) * 10);
+            let behScore = 0;
+            if (data.hasResponses) behScore += 5; if (data.hasNews) behScore += 3; if (data.hasPromotions) behScore += 3; if (data.asksForReviews) behScore += 4; if (data.hasOnlineBooking) behScore += 3; if (parseInt(data.photoCount) >= 10) behScore += 2;
+            scores.behavioral = Math.min(20, behScore);
+            return { scores, total: Math.min(100, Object.values(scores).reduce((a, b) => a + b, 0)) };
+        }
+
+        function calculateIndices(data, scores) {
+            return {
+                trust: Math.min(100, Math.round((scores.reviews + scores.responses) / 30 * 100)),
+                design: Math.min(100, Math.round((scores.photos + scores.description + scores.completeness) / 35 * 100)),
+                activity: Math.min(100, Math.round((scores.news + scores.promotions + scores.behavioral) / 30 * 100)),
+                reviews: Math.min(100, Math.round((scores.reviews + scores.responses) / 30 * 100)),
+                competitiveness: Math.min(100, Math.round(scores.total * 0.85 + (data.competitorsList.length > 0 ? 15 : 0))),
+            };
+        }
+
+        function generateAIReport(data, scores, indices) {
+            const problems = [], strengths = [], urgent = [], weekTasks = [], monthTasks = [], losses = [];
+            if (data.hasDescription) strengths.push('Описание карточки заполнено — это повышает доверие клиентов');
+            if (data.hasPhotos && parseInt(data.photoCount) >= 10) strengths.push('Хорошее количество фотографий — карточка визуально привлекательна');
+            if (data.hasServices) strengths.push('Услуги добавлены — клиенты видят полный спектр предложений');
+            if (data.hasResponses) strengths.push('Отвечаете на отзывы — это повышает лояльность и рейтинг');
+            if (parseInt(data.reviewCount) >= 20) strengths.push('Достаточное количество отзывов для формирования доверия');
+            if (parseFloat(data.avgRating) >= 4.5) strengths.push('Высокий средний рейтинг — отличное впечатление');
+            if (data.hasPromotions) strengths.push('Акции привлекают внимание и стимулируют обращения');
+            if (data.hasPriceList) strengths.push('Прайс-лист помогает клиентам принять решение');
+
+            if (!data.hasDescription) { problems.push('Отсутствует описание карточки'); urgent.push('Добавить подробное описание компании (минимум 500 символов)'); }
+            if (!data.hasPhotos) { problems.push('Нет фотографий'); urgent.push('Загрузить минимум 10 профессиональных фотографий'); }
+            else if (parseInt(data.photoCount) < 10) { problems.push('Мало фотографий (' + data.photoCount + ')'); weekTasks.push('Дозагрузить фотографии до 20+ штук'); }
+            if (!data.hasServices) { problems.push('Не добавлены услуги'); urgent.push('Добавить все основные услуги с описанием и ценами'); }
+            if (!data.hasPriceList) { problems.push('Нет прайс-листа'); weekTasks.push('Заполнить прайс-лист по всем услугам'); }
+            if (!data.hasResponses) { problems.push('Нет ответов на отзывы'); urgent.push('Ответить на все отзывы, особенно на негативные'); losses.push('Без ответов на отзывы вы теряете до 30% потенциальных клиентов'); }
+            if (parseInt(data.reviewCount) < 10) { problems.push('Мало отзывов (' + data.reviewCount + ')'); monthTasks.push('Запустить программу сбора отзывов — цель: 20 новых отзывов'); losses.push('Компании с 50+ отзывами получают в 3 раза больше звонков'); }
+            if (!data.hasNews) { problems.push('Нет новостей'); monthTasks.push('Начать публиковать новости минимум 2 раза в месяц'); }
+            if (!data.hasPromotions) { problems.push('Нет акций'); weekTasks.push('Добавить 2-3 актуальные акции'); }
+            if (!data.hasLogo) { problems.push('Нет логотипа'); urgent.push('Загрузить логотип компании'); }
+            if (!data.hasCover) { problems.push('Нет обложки'); weekTasks.push('Добавить привлекательную обложку'); }
+            if (!data.hasVideo) { problems.push('Нет видео'); monthTasks.push('Снять и загрузить видео о компании'); }
+            if (!data.hasWhatsApp) { problems.push('Нет кнопки WhatsApp'); weekTasks.push('Добавить кнопку WhatsApp для быстрой связи'); }
+            if (!data.hasTelegram) { problems.push('Нет ссылки на Telegram'); weekTasks.push('Добавить ссылку на Telegram-канал'); }
+            if (!data.hasSocials) { problems.push('Нет ссылок на соцсети'); weekTasks.push('Добавить ссылки на все активные соцсети'); }
+            if (!data.hasBookingBtn) { problems.push('Нет кнопки записи'); weekTasks.push('Настроить кнопку онлайн-записи'); }
+            if (!data.asksForReviews) { problems.push('Не запрашиваете отзывы'); monthTasks.push('Внедрить систему запроса отзывов (QR, SMS, визитки)'); }
+            if (data.hasNegative && !data.hasResponses) { problems.push('Есть негативные отзывы без ответа'); urgent.push('Срочно ответить на все негативные отзывы'); losses.push('Неотвеченный негатив отпугивает до 40% новых клиентов'); }
+            if (problems.length === 0) strengths.push('Карточка заполнена отлично! Все основные элементы присутствуют');
+
+            const total = scores.total;
+            let summary = '';
+            if (total >= 80) summary = 'Карточка заполнена выше среднего. Есть потенциал для роста, но основа уже крепкая.';
+            else if (total >= 60) summary = 'Карточка заполнена на среднем уровне. Есть заметные пробелы, которые снижают конверсию.';
+            else if (total >= 40) summary = 'Карточка заполнена ниже среднего. Множество упущенных возможностей для привлечения клиентов.';
+            else summary = 'Карточка практически не заполнена. Вы теряете подавляющее большинство потенциальных клиентов.';
+
+            let competitorText = '';
+            if (data.competitorsList.length > 0) competitorText = `Вы указали ${data.competitorsList.length} конкурентов. Для точного сравнения рекомендуем проанализировать их карточки и выявить конкретные преимущества.`;
+
+            return { summary, problems, strengths, urgent, weekTasks, monthTasks, losses, competitorText };
+        }
+
+        // ============ RENDER ============
+        function render() {
+            const app = document.getElementById('app');
+            switch (state.currentPage) {
+                case 'landing': app.innerHTML = renderLanding(); break;
+                case 'create': app.innerHTML = renderCreateAudit(); break;
+                case 'dashboard': app.innerHTML = renderDashboard(); break;
+                case 'history': app.innerHTML = renderHistory(); break;
+                case 'stats': app.innerHTML = renderStats(); break;
+                case 'settings': app.innerHTML = renderSettings(); break;
+                default: app.innerHTML = renderLanding();
+            }
+            attachEventListeners();
+        }
+
+        function renderNav() {
+            return `
+        <nav class="fixed top-0 left-0 right-0 z-50 glass">
+            <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="navigate('landing')">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center font-bold text-lg">G</div>
+                    <span class="text-xl font-bold">Geo<span class="text-gradient">Audit</span> AI</span>
+                </div>
+                <div class="hidden md:flex items-center gap-8">
+                    <a class="nav-item cursor-pointer text-sm font-medium ${state.currentPage === 'landing' ? 'active text-white' : 'text-white/60 hover:text-white'}" onclick="navigate('landing')">Главная</a>
+                    <a class="nav-item cursor-pointer text-sm font-medium ${state.currentPage === 'create' ? 'active text-white' : 'text-white/60 hover:text-white'}" onclick="navigate('create'); state.currentStep=1; state.formData=getDefaultFormData();">Создать аудит</a>
+                    <a class="nav-item cursor-pointer text-sm font-medium ${state.currentPage === 'history' ? 'active text-white' : 'text-white/60 hover:text-white'}" onclick="navigate('history')">История</a>
+                    <a class="nav-item cursor-pointer text-sm font-medium ${state.currentPage === 'stats' ? 'active text-white' : 'text-white/60 hover:text-white'}" onclick="navigate('stats')">Статистика</a>
+                    <a class="nav-item cursor-pointer text-sm font-medium ${state.currentPage === 'settings' ? 'active text-white' : 'text-white/60 hover:text-white'}" onclick="navigate('settings')">Настройки</a>
+                </div>
+                <button class="md:hidden text-white" onclick="toggleMobileMenu()">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+            </div>
+            <div id="mobileMenu" class="hidden md:hidden px-6 pb-4 space-y-2">
+                <a class="block py-2 text-sm text-white/70 hover:text-white cursor-pointer" onclick="navigate('landing')">Главная</a>
+                <a class="block py-2 text-sm text-white/70 hover:text-white cursor-pointer" onclick="navigate('create'); state.currentStep=1; state.formData=getDefaultFormData();">Создать аудит</a>
+                <a class="block py-2 text-sm text-white/70 hover:text-white cursor-pointer" onclick="navigate('history')">История</a>
+                <a class="block py-2 text-sm text-white/70 hover:text-white cursor-pointer" onclick="navigate('stats')">Статистика</a>
+                <a class="block py-2 text-sm text-white/70 hover:text-white cursor-pointer" onclick="navigate('settings')">Настройки</a>
+            </div>
+        </nav>`;
+        }
+
+        function toggleMobileMenu() { document.getElementById('mobileMenu').classList.toggle('hidden'); }
+
+        // ============ LANDING ============
+        function renderLanding() {
+            const features = [
+                { icon: 'search', color: '#6366f1', title: 'Пошаговый анализ', desc: '7 структурированных шагов для полного аудита карточки компании на Яндекс Картах и 2ГИС' },
+                { icon: 'brain', color: '#06b6d4', title: 'AI-аналитика', desc: 'Автоматический расчёт баллов, индексов и генерация умных рекомендаций на основе данных' },
+                { icon: 'file', color: '#10b981', title: 'PDF-отчёт', desc: 'Красивый профессиональный отчёт с графиками, рекомендациями и планом действий' },
+                { icon: 'dashboard', color: '#f59e0b', title: 'Дашборд', desc: 'Визуальная панель с индексами доверия, оформления, активности и конкурентоспособности' },
+                { icon: 'crm', color: '#a855f7', title: 'CRM-модуль', desc: 'Управление клиентами, статусами, историей аудитов и отслеживание сделок' },
+                { icon: 'zap', color: '#ec4899', title: 'Автоматизация', desc: 'Автоматическая генерация КП, чек-листов, писем и задач при создании аудита' },
+            ];
+            return renderNav() + `
+        <div class="pt-24 pb-20 px-6">
+            <div class="max-w-7xl mx-auto text-center mb-24">
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-light text-sm mb-8 slide-up">
+                    <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                    <span class="text-white/70">Автоматический аудит за 3 минуты</span>
+                </div>
+                <h1 class="text-5xl md:text-7xl font-black mb-6 slide-up leading-tight">
+                    Аудит<br><span class="text-gradient">Яндекс Карт</span><br>и 2ГИС
+                </h1>
+                <p class="text-xl text-white/60 max-w-2xl mx-auto mb-10 slide-up">
+                    Превратите данные в стратегию роста. Автоматический анализ карточки, AI-рекомендации и готовый PDF-отчёт за считанные минуты.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center slide-up">
+                    <button onclick="navigate('create'); state.currentStep=1; state.formData=getDefaultFormData();" class="btn-primary px-8 py-4 rounded-2xl font-semibold text-lg pulse-glow flex items-center justify-center gap-2">
+                        ${icon('rocket', 20)} Создать аудит
+                    </button>
+                    <button onclick="navigate('history')" class="glass-light px-8 py-4 rounded-2xl font-semibold text-lg hover:bg-white/10 transition flex items-center justify-center gap-2">
+                        ${icon('list', 20)} История аудитов
+                    </button>
+                </div>
+            </div>
+
+            <div class="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 mb-24">
+                ${[
+                    { num: state.audits.length || '0', label: 'Аудитов проведено', icon: 'chart' },
+                    { num: '100', label: 'Баллов максимум', icon: 'target' },
+                    { num: '7', label: 'Шагов анализа', icon: 'clipboard' },
+                    { num: '3 мин', label: 'Время создания', icon: 'zap' },
+                ].map(s => `
+                    <div class="glass rounded-2xl p-6 text-center card-hover">
+                        <div class="icon-box mx-auto mb-3">${icons[s.icon]}</div>
+                        <div class="text-3xl font-bold text-gradient mb-1">${s.num}</div>
+                        <div class="text-sm text-white/50">${s.label}</div>
+                    </div>
+                `).join('')}
+            </div>
+
+            <div class="max-w-7xl mx-auto mb-24">
+                <h2 class="text-3xl md:text-4xl font-bold text-center mb-4">Что умеет <span class="text-gradient">GeoAudit AI</span></h2>
+                <p class="text-center text-white/50 mb-12 max-w-2xl mx-auto">Полный цикл аудита от сбора данных до генерации отчёта</p>
+                <div class="grid md:grid-cols-3 gap-6">
+                    ${features.map(f => `
+                        <div class="glass rounded-2xl p-8 card-hover">
+                            <div class="feature-icon" style="background: ${f.color}20">
+                                <span style="color: ${f.color}">${icons[f.icon]}</span>
+                            </div>
+                            <h3 class="text-xl font-bold mb-3">${f.title}</h3>
+                            <p class="text-white/50 text-sm leading-relaxed">${f.desc}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+
+            <div class="max-w-5xl mx-auto mb-24">
+                <h2 class="text-3xl md:text-4xl font-bold text-center mb-12">Как это <span class="text-gradient">работает</span></h2>
+                <div class="grid md:grid-cols-4 gap-6">
+                    ${[
+                    { step: '01', title: 'Заполните анкету', desc: 'Ответьте на вопросы о компании, карточке, отзывах и конкурентах' },
+                    { step: '02', title: 'AI анализирует', desc: 'Система рассчитывает баллы, индексы и формирует рекомендации' },
+                    { step: '03', title: 'Получите отчёт', desc: 'Красивый дашборд с графиками и профессиональный PDF-документ' },
+                    { step: '04', title: 'Отправьте клиенту', desc: 'Поделитесь результатом или скачайте для презентации' },
+                ].map(s => `
+                        <div class="text-center">
+                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-indigo-500/30 flex items-center justify-center text-2xl font-bold text-gradient mx-auto mb-4">${s.step}</div>
+                            <h3 class="font-bold mb-2">${s.title}</h3>
+                            <p class="text-sm text-white/50">${s.desc}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+
+            <div class="max-w-3xl mx-auto text-center">
+                <div class="glass rounded-3xl p-12 glow">
+                    <h2 class="text-3xl font-bold mb-4">Готовы начать?</h2>
+                    <p class="text-white/60 mb-8">Создайте первый аудит прямо сейчас — это займёт всего 3 минуты</p>
+                    <button onclick="navigate('create'); state.currentStep=1; state.formData=getDefaultFormData();" class="btn-primary px-10 py-4 rounded-2xl font-semibold text-lg">
+                        Создать бесплатный аудит
+                    </button>
+                </div>
+            </div>
+        </div>
+        <footer class="border-t border-white/10 py-8 px-6">
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center font-bold text-sm">G</div>
+                    <span class="font-semibold">GeoAudit AI</span>
+                </div>
+                <p class="text-sm text-white/40">© 2024 GeoAudit AI. Система автоматического аудита геомаркетинга.</p>
+            </div>
+        </footer>`;
+        }
+
+        // ============ CREATE AUDIT ============
+        function renderCreateAudit() {
+            const step = state.currentStep;
+            const steps = ['Компания', 'Клиенты', 'Карточка Яндекс', 'Отзывы', 'Конкуренты', 'Цели', 'Проблемы'];
+            const stepIcons = ['building', 'users', 'map', 'star', 'trophy', 'target', 'alert'];
+            const fd = state.formData;
+
+            return renderNav() + `
+        <div class="pt-24 pb-20 px-6">
+            <div class="max-w-4xl mx-auto">
+                <div class="mb-10">
+                    <div class="flex items-center justify-between mb-4">
+                        <h1 class="text-2xl font-bold">Создание аудита</h1>
+                        <span class="text-sm text-white/50">Шаг ${step} из ${state.totalSteps}</span>
+                    </div>
+                    <div class="flex gap-2 mb-6">
+                        ${steps.map((s, i) => `
+                            <div class="flex-1 h-2 rounded-full ${i + 1 < step ? 'bg-green-500' : i + 1 === step ? 'bg-gradient-to-r from-indigo-500 to-cyan-500' : 'bg-white/10'} transition-all duration-500"></div>
+                        `).join('')}
+                    </div>
+                    <div class="flex gap-2 overflow-x-auto pb-2">
+                        ${steps.map((s, i) => `
+                            <button onclick="goToStep(${i + 1})" class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm whitespace-nowrap transition ${i + 1 < step ? 'step-done' : i + 1 === step ? 'step-active' : 'step-pending'}">
+                                <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${i + 1 < step ? 'bg-white/20' : i + 1 === step ? 'bg-white/20' : 'bg-white/10'}">${i + 1 < step ? '✓' : i + 1}</span>
+                                ${s}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="glass rounded-3xl p-8 md:p-10 fade-in" id="stepContent">
+                    ${renderStep(step, stepIcons[step - 1], steps[step - 1])}
+                </div>
+
+                <div class="flex justify-between mt-8">
+                    <button onclick="prevStep()" class="glass-light px-6 py-3 rounded-xl font-medium hover:bg-white/10 transition flex items-center gap-2 ${step === 1 ? 'opacity-30 pointer-events-none' : ''}">
+                        ${icon('arrowLeft', 16)} Назад
+                    </button>
+                    ${step < state.totalSteps ? `
+                        <button onclick="nextStep()" class="btn-primary px-8 py-3 rounded-xl font-semibold flex items-center gap-2">
+                            Далее ${icon('arrowRight', 16)}
+                        </button>
+                    ` : `
+                        <button onclick="finishAudit()" class="btn-accent px-8 py-3 rounded-xl font-semibold text-lg flex items-center gap-2">
+                            ${icon('target', 20)} Получить аудит
+                        </button>
+                    `}
+                </div>
+            </div>
+        </div>`;
+        }
+
+        function renderStep(step, iconKey, title) {
+            const fd = state.formData;
+            const subtitles = { 1: 'Основные данные вашей компании', 2: 'Источники клиентов и процессы', 3: 'Наполнение и оформление карточки', 4: 'Работа с репутацией и обратной связью', 5: 'Добавьте до 10 компаний-конкурентов', 6: 'Выберите приоритетные направления', 7: 'Отметьте актуальные проблемы карточки' };
+            const header = `
+            <div class="flex items-center gap-4 mb-8">
+                <div class="icon-box">${icons[iconKey]}</div>
+                <div>
+                    <h2 class="text-xl font-bold">${title}</h2>
+                    <p class="text-sm text-white/50">${subtitles[step]}</p>
+                </div>
+            </div>`;
+            switch (step) {
+                case 1: return header + renderStep1(fd);
+                case 2: return header + renderStep2(fd);
+                case 3: return header + renderStep3(fd);
+                case 4: return header + renderStep4(fd);
+                case 5: return header + renderStep5(fd);
+                case 6: return header + renderStep6(fd);
+                case 7: return header + renderStep7(fd);
+            }
+        }
+
+        function renderStep1(fd) {
+            return `
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-white/70 mb-2">Название компании *</label>
+                    <input type="text" value="${fd.companyName || ''}" placeholder="ООО «Компания»" onchange="updateField('companyName', this.value)">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/70 mb-2">Сфера деятельности</label>
+                    <input type="text" value="${fd.industry || ''}" placeholder="Стоматология, Автосервис..." onchange="updateField('industry', this.value)">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/70 mb-2">Контактное лицо</label>
+                    <input type="text" value="${fd.contactPerson || ''}" placeholder="Имя Фамилия" onchange="updateField('contactPerson', this.value)">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/70 mb-2">Сайт</label>
+                    <input type="url" value="${fd.website || ''}" placeholder="https://example.com" onchange="updateField('website', this.value)">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/70 mb-2">Телефон</label>
+                    <input type="tel" value="${fd.phone || ''}" placeholder="+7 (999) 123-45-67" onchange="updateField('phone', this.value)">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-white/70 mb-2">Адрес</label>
+                    <input type="text" value="${fd.address || ''}" placeholder="г. Москва, ул. Примерная, д. 1" onchange="updateField('address', this.value)">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/70 mb-2">Количество филиалов</label>
+                    <input type="number" value="${fd.branches || '1'}" min="1" onchange="updateField('branches', this.value)">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/70 mb-2">Средний чек (₽)</label>
+                    <input type="number" value="${fd.avgCheck || ''}" placeholder="5000" onchange="updateField('avgCheck', this.value)">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-white/70 mb-2">Основные услуги</label>
+                    <textarea rows="3" placeholder="Перечислите основные услуги..." onchange="updateField('services', this.value)">${fd.services || ''}</textarea>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-white/70 mb-2">Основные конкуренты</label>
+                    <input type="text" value="${fd.competitors || ''}" placeholder="Конкурент 1, Конкурент 2..." onchange="updateField('competitors', this.value)">
+                </div>
+            </div>`;
+        }
+
+        function renderStep2(fd) {
+            const sources = ['Яндекс Карты', '2ГИС', 'Сайт', 'Соцсети', 'Сарафан', 'Другое'];
+            return `
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-white/70 mb-3">Основной источник клиентов</label>
+                    <div class="flex flex-wrap gap-3">
+                        ${sources.map(s => `
+                            <label class="flex items-center gap-2 glass-light px-4 py-3 rounded-xl cursor-pointer hover:bg-white/10 transition ${(fd.clientSource || []).includes(s) ? 'border-indigo-500 bg-indigo-500/10' : ''}">
+                                <input type="checkbox" class="checkbox-custom" ${((fd.clientSource || []).includes(s)) ? 'checked' : ''} onchange="toggleArray('clientSource', '${s}')">
+                                <span class="text-sm">${s}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-white/70 mb-2">Количество новых клиентов в месяц</label>
+                        <input type="number" value="${fd.monthlyClients || ''}" placeholder="30" onchange="updateField('monthlyClients', this.value)">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-white/70 mb-2">Конверсия (%)</label>
+                        <input type="number" value="${fd.conversion || ''}" placeholder="15" onchange="updateField('conversion', this.value)">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/70 mb-2">Кто отвечает на обращения</label>
+                    <input type="text" value="${fd.whoResponds || ''}" placeholder="Администратор, Менеджер..." onchange="updateField('whoResponds', this.value)">
+                </div>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-white/70 mb-2">Есть CRM?</label>
+                        <div class="flex gap-4">
+                            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="hasCRM" class="radio-custom" ${fd.hasCRM ? 'checked' : ''} onchange="updateField('hasCRM', true)"> <span class="text-sm">Да</span></label>
+                            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="hasCRM" class="radio-custom" ${!fd.hasCRM ? 'checked' : ''} onchange="updateField('hasCRM', false)"> <span class="text-sm">Нет</span></label>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-white/70 mb-2">Какая CRM</label>
+                        <input type="text" value="${fd.crmType || ''}" placeholder="Bitrix24, AmoCRM..." onchange="updateField('crmType', this.value)">
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-6">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" class="checkbox-custom" ${fd.hasOnlineBooking ? 'checked' : ''} onchange="updateField('hasOnlineBooking', this.checked)">
+                        <span class="text-sm">Есть онлайн-запись</span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" class="checkbox-custom" ${fd.hasRepeatSales ? 'checked' : ''} onchange="updateField('hasRepeatSales', this.checked)">
+                        <span class="text-sm">Есть повторные продажи</span>
+                    </label>
+                </div>
+            </div>`;
+        }
+
+        function renderStep3(fd) {
+            const items = [
+                { key: 'hasDescription', label: 'Есть описание карточки' },
+                { key: 'hasServices', label: 'Есть услуги' },
+                { key: 'hasProducts', label: 'Есть товары' },
+                { key: 'hasPriceList', label: 'Есть прайс-лист' },
+                { key: 'hasPhotos', label: 'Есть фотографии' },
+                { key: 'hasVideo', label: 'Есть видео' },
+                { key: 'hasLogo', label: 'Есть логотип' },
+                { key: 'hasCover', label: 'Есть обложка' },
+                { key: 'hasPromotions', label: 'Добавлены акции' },
+                { key: 'hasNews', label: 'Добавлены новости' },
+                { key: 'hasBookingBtn', label: 'Есть кнопка записи' },
+                { key: 'hasWebsiteLink', label: 'Есть ссылка на сайт' },
+                { key: 'hasWhatsApp', label: 'Есть WhatsApp' },
+                { key: 'hasTelegram', label: 'Есть Telegram' },
+                { key: 'hasSocials', label: 'Есть соцсети' },
+            ];
+            return `
+            <div class="space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${items.map(item => `
+                        <label class="flex items-center gap-3 glass-light px-4 py-3 rounded-xl cursor-pointer hover:bg-white/10 transition ${fd[item.key] ? 'border-green-500/30 bg-green-500/5' : ''}">
+                            <input type="checkbox" class="checkbox-custom" ${fd[item.key] ? 'checked' : ''} onchange="updateField('${item.key}', this.checked)">
+                            <span class="text-sm">${item.label}</span>
+                        </label>
+                    `).join('')}
+                </div>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-white/70 mb-2">Количество фотографий</label>
+                        <input type="number" value="${fd.photoCount || '0'}" min="0" onchange="updateField('photoCount', this.value)">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-white/70 mb-2">Последнее обновление фото</label>
+                        <input type="text" value="${fd.lastPhotoUpdate || ''}" placeholder="Например: 2 недели назад" onchange="updateField('lastPhotoUpdate', this.value)">
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderStep4(fd) {
+            return `
+            <div class="space-y-6">
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-white/70 mb-2">Количество отзывов</label>
+                        <input type="number" value="${fd.reviewCount || '0'}" min="0" onchange="updateField('reviewCount', this.value)">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-white/70 mb-2">Средняя оценка</label>
+                        <input type="number" value="${fd.avgRating || '0'}" min="0" max="5" step="0.1" onchange="updateField('avgRating', this.value)">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/70 mb-3">Отвечаете на отзывы?</label>
+                    <div class="flex gap-4">
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="hasResponses" class="radio-custom" ${fd.hasResponses ? 'checked' : ''} onchange="updateField('hasResponses', true)"> <span class="text-sm">Да</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="hasResponses" class="radio-custom" ${!fd.hasResponses ? 'checked' : ''} onchange="updateField('hasResponses', false)"> <span class="text-sm">Нет</span></label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/70 mb-3">Скорость ответа</label>
+                    <div class="flex flex-wrap gap-3">
+                        ${[{ v: 'fast', l: 'В течение часа' }, { v: 'medium', l: 'В течение дня' }, { v: 'slow', l: 'Несколько дней' }].map(o => `
+                            <label class="flex items-center gap-2 glass-light px-4 py-3 rounded-xl cursor-pointer hover:bg-white/10 transition ${fd.responseSpeed === o.v ? 'border-indigo-500 bg-indigo-500/10' : ''}">
+                                <input type="radio" name="responseSpeed" class="radio-custom" ${fd.responseSpeed === o.v ? 'checked' : ''} onchange="updateField('responseSpeed', '${o.v}')">
+                                <span class="text-sm">${o.l}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-6">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" class="checkbox-custom" ${fd.hasNegative ? 'checked' : ''} onchange="updateField('hasNegative', this.checked)">
+                        <span class="text-sm">Есть негативные отзывы без ответа</span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" class="checkbox-custom" ${fd.asksForReviews ? 'checked' : ''} onchange="updateField('asksForReviews', this.checked)">
+                        <span class="text-sm">Просите клиентов оставить отзыв</span>
+                    </label>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/70 mb-3">Инструменты сбора отзывов</label>
+                    <div class="flex flex-wrap gap-3">
+                        ${[{ k: 'usesQR', l: 'QR-коды' }, { k: 'usesCards', l: 'Визитки' }, { k: 'usesSMS', l: 'SMS-рассылка' }].map(o => `
+                            <label class="flex items-center gap-2 glass-light px-4 py-3 rounded-xl cursor-pointer hover:bg-white/10 transition ${fd[o.k] ? 'border-indigo-500 bg-indigo-500/10' : ''}">
+                                <input type="checkbox" class="checkbox-custom" ${fd[o.k] ? 'checked' : ''} onchange="updateField('${o.k}', this.checked)">
+                                <span class="text-sm">${o.l}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderStep5(fd) {
+            const list = fd.competitorsList || [];
+            return `
+            <div class="space-y-4">
+                ${list.map((c, i) => `
+                    <div class="glass-light rounded-2xl p-5 competitor-card">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-medium text-white/60">Конкурент #${i + 1}</span>
+                            <button onclick="removeCompetitor(${i})" class="text-red-400 hover:text-red-300 text-sm flex items-center gap-1">${icon('x', 14)} Удалить</button>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <input type="text" value="${c.name || ''}" placeholder="Название" onchange="updateCompetitor(${i}, 'name', this.value)">
+                            <input type="url" value="${c.link || ''}" placeholder="Ссылка на карточку" onchange="updateCompetitor(${i}, 'link', this.value)">
+                            <input type="text" value="${c.better || ''}" placeholder="Почему они лучше" onchange="updateCompetitor(${i}, 'better', this.value)">
+                            <input type="text" value="${c.worse || ''}" placeholder="Почему они хуже" onchange="updateCompetitor(${i}, 'worse', this.value)">
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+            ${list.length < 10 ? `
+                <button onclick="addCompetitor()" class="mt-4 w-full glass-light rounded-2xl p-4 text-center hover:bg-white/10 transition border-2 border-dashed border-white/10 hover:border-indigo-500/50 flex items-center justify-center gap-2">
+                    ${icon('plus', 16)} <span class="text-white/50">Добавить конкурента</span>
+                </button>
+            ` : ''}`;
+        }
+
+        function renderStep6(fd) {
+            const goals = [
+                { key: 'moreCalls', label: 'Больше звонков', icon: 'phone' },
+                { key: 'moreRoutes', label: 'Больше маршрутов', icon: 'map' },
+                { key: 'moreBookings', label: 'Больше записей', icon: 'calendar' },
+                { key: 'ratingGrowth', label: 'Рост рейтинга', icon: 'star' },
+                { key: 'moreTrust', label: 'Увеличить доверие', icon: 'users' },
+            ];
+            return `
+            <div class="grid sm:grid-cols-2 gap-4">
+                ${goals.map(g => `
+                    <label class="flex items-center gap-4 glass-light p-5 rounded-2xl cursor-pointer hover:bg-white/10 transition ${(fd.goals || []).includes(g.key) ? 'border-indigo-500 bg-indigo-500/10' : ''}">
+                        <input type="checkbox" class="checkbox-custom" ${(fd.goals || []).includes(g.key) ? 'checked' : ''} onchange="toggleArray('goals', '${g.key}')">
+                        <div class="icon-box" style="width:40px;height:40px;border-radius:12px">${icons[g.icon].replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="20" height="20"')}</div>
+                        <span class="font-medium">${g.label}</span>
+                    </label>
+                `).join('')}
+            </div>`;
+        }
+
+        function renderStep7(fd) {
+            const problems = [
+                { key: 'noReviews', label: 'Нет отзывов' },
+                { key: 'fewPhotos', label: 'Мало фотографий' },
+                { key: 'badDescription', label: 'Плохое описание' },
+                { key: 'noServices', label: 'Нет услуг' },
+                { key: 'noProducts', label: 'Нет товаров' },
+                { key: 'noResponses', label: 'Нет ответов на отзывы' },
+                { key: 'noSEO', label: 'Нет SEO-оптимизации' },
+                { key: 'lowActivity', label: 'Низкая активность' },
+                { key: 'badCover', label: 'Плохая обложка' },
+                { key: 'incompleteInfo', label: 'Неполная информация' },
+            ];
+            return `
+            <div class="grid sm:grid-cols-2 gap-3">
+                ${problems.map(p => `
+                    <label class="flex items-center gap-3 glass-light px-4 py-3 rounded-xl cursor-pointer hover:bg-white/10 transition ${(fd.problems || []).includes(p.key) ? 'border-red-500/30 bg-red-500/5' : ''}">
+                        <input type="checkbox" class="checkbox-custom" ${(fd.problems || []).includes(p.key) ? 'checked' : ''} onchange="toggleArray('problems', '${p.key}')">
+                        <span class="text-sm">${p.label}</span>
+                    </label>
+                `).join('')}
+            </div>`;
+        }
+
+        // ============ DASHBOARD ============
+        function renderDashboard() {
+            const audit = state.currentAudit;
+            if (!audit) return renderNav() + '<div class="pt-24 text-center text-white/50">Нет данных аудита</div>';
+
+            const { scores, total } = audit.result;
+            const indices = audit.indices;
+            const ai = audit.aiReport;
+
+            const scoreColor = total >= 80 ? '#10b981' : total >= 60 ? '#f59e0b' : total >= 40 ? '#f97316' : '#ef4444';
+            const circumference = 2 * Math.PI * 70;
+            const offset = circumference - (total / 100) * circumference;
+
+            return renderNav() + `
+        <div class="pt-24 pb-20 px-6">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex flex-col md:flex-row items-start md:items-center justify-between mb-10 gap-4">
+                    <div>
+                        <h1 class="text-3xl font-bold mb-2">Результаты аудита</h1>
+                        <p class="text-white/50">${audit.data.companyName || 'Без названия'} — ${audit.date}</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="generatePDF()" class="btn-primary px-6 py-3 rounded-xl font-medium flex items-center gap-2">
+                            ${icon('printer', 16)} Печать / PDF
+                        </button>
+                        <button onclick="navigate('history')" class="glass-light px-6 py-3 rounded-xl font-medium hover:bg-white/10 transition flex items-center gap-2">
+                            ${icon('arrowLeft', 16)} К истории
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-10">
+                    <div class="col-span-2 glass rounded-3xl p-8 text-center glow">
+                        <svg width="160" height="160" class="mx-auto mb-4">
+                            <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/>
+                            <circle cx="80" cy="80" r="70" fill="none" stroke="${scoreColor}" stroke-width="8" stroke-linecap="round"
+                                stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"
+                                transform="rotate(-90 80 80)" class="progress-ring"/>
+                            <text x="80" y="72" text-anchor="middle" fill="white" font-size="36" font-weight="bold">${total}</text>
+                            <text x="80" y="95" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="14">из 100</text>
+                        </svg>
+                        <div class="text-lg font-bold mb-1">Общий балл</div>
+                        <div class="text-sm text-white/50">${total >= 80 ? 'Отлично' : total >= 60 ? 'Хорошо' : total >= 40 ? 'Требует улучшения' : 'Критично'}</div>
+                    </div>
+                    ${[
+                    { label: 'Доверие', value: indices.trust, color: '#6366f1' },
+                    { label: 'Оформление', value: indices.design, color: '#06b6d4' },
+                    { label: 'Активность', value: indices.activity, color: '#10b981' },
+                    { label: 'Отзывы', value: indices.reviews, color: '#f59e0b' },
+                ].map(idx => {
+                    const c = 2 * Math.PI * 30;
+                    const o = c - (idx.value / 100) * c;
+                    return `
+                        <div class="glass rounded-2xl p-5 text-center card-hover">
+                            <svg width="80" height="80" class="mx-auto mb-2">
+                                <circle cx="40" cy="40" r="30" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="5"/>
+                                <circle cx="40" cy="40" r="30" fill="none" stroke="${idx.color}" stroke-width="5" stroke-linecap="round"
+                                    stroke-dasharray="${c}" stroke-dashoffset="${o}"
+                                    transform="rotate(-90 40 40)" class="progress-ring"/>
+                                <text x="40" y="44" text-anchor="middle" fill="white" font-size="16" font-weight="bold">${idx.value}%</text>
+                            </svg>
+                            <div class="text-xs font-medium text-white/70">${idx.label}</div>
+                        </div>`;
+                }).join('')}
+                </div>
+
+                <div class="glass rounded-3xl p-8 mb-8 slide-up">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="icon-box">${icons.brain}</div>
+                        <h2 class="text-xl font-bold">AI-анализ</h2>
+                    </div>
+                    <p class="text-white/80 text-lg leading-relaxed mb-6">${ai.summary}</p>
+                    ${ai.competitorText ? `<p class="text-white/60 text-sm mb-4">${ai.competitorText}</p>` : ''}
+
+                    <div class="grid md:grid-cols-2 gap-6">
+                        ${ai.strengths.length > 0 ? `
+                        <div>
+                            <h3 class="font-bold text-green-400 mb-3 flex items-center gap-2">${icon('check', 16)} Что хорошо</h3>
+                            <ul class="space-y-2">
+                                ${ai.strengths.map(s => `<li class="flex items-start gap-2 text-sm text-white/70"><span class="text-green-400 mt-0.5">—</span>${s}</li>`).join('')}
+                            </ul>
+                        </div>` : ''}
+                        ${ai.problems.length > 0 ? `
+                        <div>
+                            <h3 class="font-bold text-red-400 mb-3 flex items-center gap-2">${icon('x', 16)} Что плохо</h3>
+                            <ul class="space-y-2">
+                                ${ai.problems.map(p => `<li class="flex items-start gap-2 text-sm text-white/70"><span class="text-red-400 mt-0.5">—</span>${p}</li>`).join('')}
+                            </ul>
+                        </div>` : ''}
+                    </div>
+
+                    ${ai.losses.length > 0 ? `
+                    <div class="mt-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20">
+                        <h3 class="font-bold text-red-400 mb-2">Что теряете</h3>
+                        <ul class="space-y-1">
+                            ${ai.losses.map(l => `<li class="text-sm text-white/70">— ${l}</li>`).join('')}
+                        </ul>
+                    </div>` : ''}
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6 mb-8">
+                    <div class="glass rounded-3xl p-6">
+                        <h3 class="font-bold mb-4">Распределение баллов</h3>
+                        <canvas id="scoreChart" height="250"></canvas>
+                    </div>
+                    <div class="glass rounded-3xl p-6">
+                        <h3 class="font-bold mb-4">Индексы</h3>
+                        <canvas id="indexChart" height="250"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass rounded-3xl p-8 mb-8">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="icon-box">${icons.clipboard}</div>
+                        <h2 class="text-xl font-bold">План действий</h2>
+                    </div>
+                    <div class="space-y-6">
+                        ${ai.urgent.length > 0 ? `
+                        <div>
+                            <h3 class="font-bold text-red-400 mb-3">Срочно</h3>
+                            <div class="space-y-2">
+                                ${ai.urgent.map(t => `<div class="priority-urgent glass-light rounded-xl px-4 py-3 text-sm">${t}</div>`).join('')}
+                            </div>
+                        </div>` : ''}
+                        ${ai.weekTasks.length > 0 ? `
+                        <div>
+                            <h3 class="font-bold text-yellow-400 mb-3">В течение недели</h3>
+                            <div class="space-y-2">
+                                ${ai.weekTasks.map(t => `<div class="priority-week glass-light rounded-xl px-4 py-3 text-sm">${t}</div>`).join('')}
+                            </div>
+                        </div>` : ''}
+                        ${ai.monthTasks.length > 0 ? `
+                        <div>
+                            <h3 class="font-bold text-green-400 mb-3">В течение месяца</h3>
+                            <div class="space-y-2">
+                                ${ai.monthTasks.map(t => `<div class="priority-month glass-light rounded-xl px-4 py-3 text-sm">${t}</div>`).join('')}
+                            </div>
+                        </div>` : ''}
+                    </div>
+                </div>
+
+                <div class="glass rounded-3xl p-8">
+                    <h2 class="text-xl font-bold mb-6">Детализация баллов</h2>
+                    <div class="space-y-4">
+                        ${[
+                    { label: 'Отзывы', score: scores.reviews, max: 20, color: '#6366f1' },
+                    { label: 'Фотографии', score: scores.photos, max: 15, color: '#06b6d4' },
+                    { label: 'Описание', score: scores.description, max: 10, color: '#10b981' },
+                    { label: 'Услуги и цены', score: scores.services, max: 10, color: '#f59e0b' },
+                    { label: 'Новости', score: scores.news, max: 5, color: '#8b5cf6' },
+                    { label: 'Акции', score: scores.promotions, max: 5, color: '#ec4899' },
+                    { label: 'Ответы на отзывы', score: scores.responses, max: 10, color: '#14b8a6' },
+                    { label: 'SEO и ключевые слова', score: scores.seo, max: 15, color: '#f97316' },
+                    { label: 'Полнота информации', score: scores.completeness, max: 10, color: '#64748b' },
+                    { label: 'Поведенческие факторы', score: scores.behavioral, max: 20, color: '#a855f7' },
+                ].map(item => `
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span class="text-white/70">${item.label}</span>
+                                    <span class="font-bold">${item.score} / ${item.max}</span>
+                                </div>
+                                <div class="h-3 rounded-full bg-white/10 overflow-hidden">
+                                    <div class="h-full rounded-full transition-all duration-1000" style="width: ${(item.score / item.max) * 100}%; background: ${item.color};"></div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        }
+
+        // ============ HISTORY ============
+        function renderHistory() {
+            let audits = [...state.audits];
+            if (state.filterStatus !== 'all') audits = audits.filter(a => a.status === state.filterStatus);
+            if (state.searchQuery) {
+                const q = state.searchQuery.toLowerCase();
+                audits = audits.filter(a => (a.data.companyName || '').toLowerCase().includes(q) || (a.data.industry || '').toLowerCase().includes(q) || (a.data.address || '').toLowerCase().includes(q));
+            }
+            if (state.filterSort === 'date') audits.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            else if (state.filterSort === 'rating') audits.sort((a, b) => b.result.total - a.result.total);
+            else if (state.filterSort === 'name') audits.sort((a, b) => (a.data.companyName || '').localeCompare(b.data.companyName || ''));
+
+            const statusLabels = { new: 'Новый', audit: 'Аудит', kp: 'КП', negotiation: 'Переговоры', client: 'Клиент', repeat: 'Повторная' };
+            const statusClasses = { new: 'status-new', audit: 'status-audit', kp: 'status-kp', negotiation: 'status-negotiation', client: 'status-client', repeat: 'status-repeat' };
+
+            return renderNav() + `
+        <div class="pt-24 pb-20 px-6">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
+                    <div>
+                        <h1 class="text-3xl font-bold mb-2">История аудитов</h1>
+                        <p class="text-white/50">${state.audits.length} аудит${state.audits.length === 1 ? '' : state.audits.length >= 2 && state.audits.length <= 4 ? 'а' : 'ов'}</p>
+                    </div>
+                    <button onclick="navigate('create'); state.currentStep=1; state.formData=getDefaultFormData();" class="btn-primary px-6 py-3 rounded-xl font-medium flex items-center gap-2">
+                        ${icon('plus', 16)} Новый аудит
+                    </button>
+                </div>
+
+                <div class="glass rounded-2xl p-4 mb-6 flex flex-col md:flex-row gap-4">
+                    <div class="flex-1 relative">
+                        <input type="text" placeholder="Поиск по названию, сфере, городу..." value="${state.searchQuery}" oninput="state.searchQuery=this.value; render();" class="pl-10">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-white/30">${icon('search', 16)}</span>
+                    </div>
+                    <select onchange="state.filterStatus=this.value; render();" class="w-auto md:w-48">
+                        <option value="all" ${state.filterStatus === 'all' ? 'selected' : ''}>Все статусы</option>
+                        ${Object.entries(statusLabels).map(([k, v]) => `<option value="${k}" ${state.filterStatus === k ? 'selected' : ''}>${v}</option>`).join('')}
+                    </select>
+                    <select onchange="state.filterSort=this.value; render();" class="w-auto md:w-48">
+                        <option value="date" ${state.filterSort === 'date' ? 'selected' : ''}>По дате</option>
+                        <option value="rating" ${state.filterSort === 'rating' ? 'selected' : ''}>По рейтингу</option>
+                        <option value="name" ${state.filterSort === 'name' ? 'selected' : ''}>По названию</option>
+                    </select>
+                </div>
+
+                ${audits.length === 0 ? `
+                    <div class="glass rounded-3xl p-16 text-center">
+                        <div class="icon-box mx-auto mb-4" style="width:64px;height:64px">${icons.list.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="32" height="32"')}</div>
+                        <h3 class="text-xl font-bold mb-2">Пока нет аудитов</h3>
+                        <p class="text-white/50 mb-6">Создайте первый аудит, чтобы увидеть его здесь</p>
+                        <button onclick="navigate('create'); state.currentStep=1; state.formData=getDefaultFormData();" class="btn-primary px-6 py-3 rounded-xl font-medium">
+                            Создать аудит
+                        </button>
+                    </div>
+                ` : `
+                    <div class="space-y-4">
+                        ${audits.map(a => `
+                            <div class="glass rounded-2xl p-6 card-hover cursor-pointer" onclick="openAudit('${a.id}')">
+                                <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                                    <div class="flex-1">
+                                        <div class="flex items-center gap-3 mb-2">
+                                            <h3 class="text-lg font-bold">${a.data.companyName || 'Без названия'}</h3>
+                                            <span class="tag ${statusClasses[a.status] || 'status-new'}">${statusLabels[a.status] || 'Новый'}</span>
+                                        </div>
+                                        <div class="flex flex-wrap gap-4 text-sm text-white/50">
+                                            <span class="flex items-center gap-1">${icon('map', 14)} ${a.data.address || 'Адрес не указан'}</span>
+                                            <span>${a.data.industry || 'Сфера не указана'}</span>
+                                            <span class="flex items-center gap-1">${icon('calendar', 14)} ${a.date}</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-4">
+                                        <div class="text-center">
+                                            <div class="text-2xl font-bold ${a.result.total >= 80 ? 'text-green-400' : a.result.total >= 60 ? 'text-yellow-400' : a.result.total >= 40 ? 'text-orange-400' : 'text-red-400'}">${a.result.total}</div>
+                                            <div class="text-xs text-white/40">из 100</div>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <button onclick="event.stopPropagation(); changeStatus('${a.id}')" class="glass-light p-2 rounded-lg hover:bg-white/10 transition" title="Изменить статус">
+                                                ${icon('refresh', 16)}
+                                            </button>
+                                            <button onclick="event.stopPropagation(); deleteAudit('${a.id}')" class="glass-light p-2 rounded-lg hover:bg-red-500/20 transition" title="Удалить">
+                                                ${icon('trash', 16)}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `}
+            </div>
+        </div>`;
+        }
+
+        // ============ STATS ============
+        function renderStats() {
+            const audits = state.audits;
+            const avgScore = audits.length > 0 ? Math.round(audits.reduce((s, a) => s + a.result.total, 0) / audits.length) : 0;
+            const maxScore = audits.length > 0 ? Math.max(...audits.map(a => a.result.total)) : 0;
+            const minScore = audits.length > 0 ? Math.min(...audits.map(a => a.result.total)) : 0;
+
+            const industryCounts = {};
+            audits.forEach(a => { const ind = a.data.industry || 'Не указана'; industryCounts[ind] = (industryCounts[ind] || 0) + 1; });
+
+            return renderNav() + `
+        <div class="pt-24 pb-20 px-6">
+            <div class="max-w-7xl mx-auto">
+                <h1 class="text-3xl font-bold mb-8">Статистика</h1>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+                    ${[
+                    { label: 'Всего аудитов', value: audits.length, color: '#6366f1', icon: 'clipboard' },
+                    { label: 'Средний балл', value: avgScore, color: '#06b6d4', icon: 'chart' },
+                    { label: 'Лучший результат', value: maxScore, color: '#10b981', icon: 'trophy' },
+                    { label: 'Худший результат', value: minScore, color: '#ef4444', icon: 'alert' },
+                ].map(k => `
+                        <div class="glass rounded-2xl p-6 card-hover">
+                            <div class="icon-box mb-3" style="background: ${k.color}20"><span style="color: ${k.color}">${icons[k.icon]}</span></div>
+                            <div class="text-3xl font-bold" style="color: ${k.color}">${k.value}</div>
+                            <div class="text-sm text-white/50 mt-1">${k.label}</div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6 mb-10">
+                    <div class="glass rounded-3xl p-6">
+                        <h3 class="font-bold mb-4">Распределение по баллам</h3>
+                        <canvas id="statsChart1" height="250"></canvas>
+                    </div>
+                    <div class="glass rounded-3xl p-6">
+                        <h3 class="font-bold mb-4">Статусы клиентов</h3>
+                        <canvas id="statsChart2" height="250"></canvas>
+                    </div>
+                </div>
+
+                ${audits.length > 0 ? `
+                <div class="glass rounded-3xl p-6">
+                    <h3 class="font-bold mb-4">По сферам деятельности</h3>
+                    <div class="space-y-3">
+                        ${Object.entries(industryCounts).sort((a, b) => b[1] - a[1]).map(([ind, count]) => `
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-white/70">${ind}</span>
+                                <div class="flex items-center gap-3">
+                                    <div class="w-32 h-2 rounded-full bg-white/10 overflow-hidden">
+                                        <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500" style="width: ${(count / audits.length) * 100}%"></div>
+                                    </div>
+                                    <span class="text-sm font-bold w-8 text-right">${count}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : `
+                <div class="glass rounded-3xl p-16 text-center">
+                    <div class="icon-box mx-auto mb-4" style="width:64px;height:64px">${icons.chart.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="32" height="32"')}</div>
+                    <h3 class="text-xl font-bold mb-2">Нет данных для статистики</h3>
+                    <p class="text-white/50">Создайте аудиты, чтобы увидеть статистику</p>
+                </div>
+                `}
+            </div>
+        </div>`;
+        }
+
+        // ============ SETTINGS ============
+        function renderSettings() {
+            return renderNav() + `
+        <div class="pt-24 pb-20 px-6">
+            <div class="max-w-3xl mx-auto">
+                <h1 class="text-3xl font-bold mb-8">Настройки</h1>
+                <div class="space-y-6">
+                    <div class="glass rounded-3xl p-8">
+                        <h2 class="text-xl font-bold mb-6">Профиль</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-white/70 mb-2">Имя</label>
+                                <input type="text" value="${localStorage.getItem('geoaduit_name') || ''}" placeholder="Ваше имя" onchange="localStorage.setItem('geoaduit_name', this.value)">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-white/70 mb-2">Email</label>
+                                <input type="email" value="${localStorage.getItem('geoaduit_email') || ''}" placeholder="email@example.com" onchange="localStorage.setItem('geoaduit_email', this.value)">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-white/70 mb-2">Компания</label>
+                                <input type="text" value="${localStorage.getItem('geoaduit_company') || ''}" placeholder="Название вашей компании" onchange="localStorage.setItem('geoaduit_company', this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass rounded-3xl p-8">
+                        <h2 class="text-xl font-bold mb-6">Данные</h2>
+                        <div class="flex flex-wrap gap-4">
+                            <button onclick="exportData()" class="glass-light px-6 py-3 rounded-xl font-medium hover:bg-white/10 transition flex items-center gap-2">
+                                ${icon('download', 16)} Экспорт данных
+                            </button>
+                            <button onclick="if(confirm('Удалить все аудиты?')){state.audits=[];saveAudits();render();}" class="px-6 py-3 rounded-xl font-medium bg-red-500/20 text-red-400 hover:bg-red-500/30 transition flex items-center gap-2">
+                                ${icon('trash', 16)} Очистить все аудиты
+                            </button>
+                        </div>
+                    </div>
+                    <div class="glass rounded-3xl p-8">
+                        <h2 class="text-xl font-bold mb-4">О системе</h2>
+                        <div class="space-y-2 text-sm text-white/60">
+                            <p>GeoAudit AI v1.0</p>
+                            <p>Система автоматического аудита карточек Яндекс Карт и 2ГИС</p>
+                            <p>Все данные хранятся локально в вашем браузере</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        }
+
+        // ============ HANDLERS ============
+        function updateField(key, value) { state.formData[key] = value; }
+        function toggleArray(key, value) {
+            if (!state.formData[key]) state.formData[key] = [];
+            const idx = state.formData[key].indexOf(value);
+            if (idx >= 0) state.formData[key].splice(idx, 1); else state.formData[key].push(value);
+        }
+        function goToStep(step) { if (step <= state.currentStep) { state.currentStep = step; render(); } }
+        function prevStep() { if (state.currentStep > 1) { state.currentStep--; render(); } }
+        function nextStep() { if (state.currentStep < state.totalSteps) { state.currentStep++; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }
+        function addCompetitor() {
+            if (!state.formData.competitorsList) state.formData.competitorsList = [];
+            state.formData.competitorsList.push({ name: '', link: '', better: '', worse: '' });
+            render();
+        }
+        function removeCompetitor(index) { state.formData.competitorsList.splice(index, 1); render(); }
+        function updateCompetitor(index, field, value) { state.formData.competitorsList[index][field] = value; }
+
+        function finishAudit() {
+            const data = state.formData;
+            const { scores, total } = calculateScore(data);
+            const indices = calculateIndices(data, scores);
+            const aiReport = generateAIReport(data, scores, indices);
+            const audit = {
+                id: 'audit_' + Date.now(),
+                createdAt: new Date().toISOString(),
+                date: new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }),
+                data: { ...data },
+                result: { scores, total },
+                indices,
+                aiReport,
+                status: 'new',
+            };
+            state.audits.push(audit);
+            saveAudits();
+            state.currentAudit = audit;
+            navigate('dashboard');
+            setTimeout(() => initDashboardCharts(), 100);
+        }
+
+        function openAudit(id) {
+            const audit = state.audits.find(a => a.id === id);
+            if (audit) { state.currentAudit = audit; navigate('dashboard'); setTimeout(() => initDashboardCharts(), 100); }
+        }
+        function deleteAudit(id) {
+            if (confirm('Удалить этот аудит?')) { state.audits = state.audits.filter(a => a.id !== id); saveAudits(); render(); }
+        }
+        function changeStatus(id) {
+            const statuses = ['new', 'audit', 'kp', 'negotiation', 'client', 'repeat'];
+            const audit = state.audits.find(a => a.id === id);
+            if (!audit) return;
+            audit.status = statuses[(statuses.indexOf(audit.status) + 1) % statuses.length];
+            saveAudits(); render();
+        }
+        function exportData() {
+            const blob = new Blob([JSON.stringify(state.audits, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = 'geoaduit_export.json'; a.click(); URL.revokeObjectURL(url);
+        }
+
+        // ============ CHARTS ============
+        function initDashboardCharts() {
+            const audit = state.currentAudit;
+            if (!audit) return;
+            const { scores } = audit.result;
+
+            const scoreCanvas = document.getElementById('scoreChart');
+            if (scoreCanvas) {
+                new Chart(scoreCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Отзывы', 'Фото', 'Описание', 'Услуги', 'Новости', 'Акции', 'Ответы', 'SEO', 'Полнота', 'Повед.'],
+                        datasets: [{
+                            label: 'Баллы',
+                            data: [scores.reviews, scores.photos, scores.description, scores.services, scores.news, scores.promotions, scores.responses, scores.seo, scores.completeness, scores.behavioral],
+                            backgroundColor: ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#64748b', '#a855f7'],
+                            borderRadius: 8, borderSkipped: false,
+                        }, {
+                            label: 'Максимум',
+                            data: [20, 15, 10, 10, 5, 5, 10, 15, 10, 20],
+                            backgroundColor: 'rgba(255,255,255,0.1)',
+                            borderRadius: 8, borderSkipped: false,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { labels: { color: 'rgba(255,255,255,0.7)', font: { size: 11 } } } },
+                        scales: {
+                            x: { ticks: { color: 'rgba(255,255,255,0.5)', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                            y: { ticks: { color: 'rgba(255,255,255,0.5)' }, grid: { color: 'rgba(255,255,255,0.05)' }, max: 20 }
+                        }
+                    }
+                });
+            }
+
+            const indexCanvas = document.getElementById('indexChart');
+            if (indexCanvas) {
+                const indices = audit.indices;
+                new Chart(indexCanvas, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Доверие', 'Оформление', 'Активность', 'Отзывы', 'Конкурентосп.'],
+                        datasets: [{
+                            label: 'Индексы',
+                            data: [indices.trust, indices.design, indices.activity, indices.reviews, indices.competitiveness],
+                            backgroundColor: 'rgba(99,102,241,0.2)', borderColor: '#6366f1', borderWidth: 2,
+                            pointBackgroundColor: '#6366f1', pointRadius: 5,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            r: {
+                                beginAtZero: true, max: 100,
+                                ticks: { color: 'rgba(255,255,255,0.4)', backdropColor: 'transparent', font: { size: 10 } },
+                                grid: { color: 'rgba(255,255,255,0.1)' },
+                                pointLabels: { color: 'rgba(255,255,255,0.7)', font: { size: 11 } },
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function initStatsCharts() {
+            const audits = state.audits;
+            if (audits.length === 0) return;
+
+            const chart1 = document.getElementById('statsChart1');
+            if (chart1) {
+                const ranges = [{ label: '0-20', count: 0 }, { label: '21-40', count: 0 }, { label: '41-60', count: 0 }, { label: '61-80', count: 0 }, { label: '81-100', count: 0 }];
+                audits.forEach(a => {
+                    const t = a.result.total;
+                    if (t <= 20) ranges[0].count++; else if (t <= 40) ranges[1].count++; else if (t <= 60) ranges[2].count++; else if (t <= 80) ranges[3].count++; else ranges[4].count++;
+                });
+                new Chart(chart1, {
+                    type: 'bar',
+                    data: {
+                        labels: ranges.map(r => r.label),
+                        datasets: [{ label: 'Количество', data: ranges.map(r => r.count), backgroundColor: ['#ef4444', '#f97316', '#f59e0b', '#06b6d4', '#10b981'], borderRadius: 8, borderSkipped: false }]
+                    },
+                    options: {
+                        responsive: true, plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: 'rgba(255,255,255,0.5)' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                            y: { ticks: { color: 'rgba(255,255,255,0.5)', stepSize: 1 }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                        }
+                    }
+                });
+            }
+
+            const chart2 = document.getElementById('statsChart2');
+            if (chart2) {
+                const statusCounts = {};
+                audits.forEach(a => { statusCounts[a.status] = (statusCounts[a.status] || 0) + 1; });
+                const statusLabels = { new: 'Новый', audit: 'Аудит', kp: 'КП', negotiation: 'Переговоры', client: 'Клиент', repeat: 'Повторная' };
+                const statusColors = { new: '#6366f1', audit: '#06b6d4', kp: '#f59e0b', negotiation: '#a855f7', client: '#10b981', repeat: '#ec4899' };
+                new Chart(chart2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(statusCounts).map(k => statusLabels[k] || k),
+                        datasets: [{ data: Object.values(statusCounts), backgroundColor: Object.keys(statusCounts).map(k => statusColors[k] || '#6366f1'), borderWidth: 0 }]
+                    },
+                    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: 'rgba(255,255,255,0.7)', padding: 15, font: { size: 11 } } } }, cutout: '65%' }
+                });
+            }
+        }
+
+        // ============ PDF GENERATION (через новое окно + window.print) ============
+        function generatePDF() {
+            const audit = state.currentAudit;
+            if (!audit) return;
+
+            const { scores, total } = audit.result;
+            const indices = audit.indices;
+            const ai = audit.aiReport;
+            const data = audit.data;
+
+            const scoreColor = total >= 80 ? '#10b981' : total >= 60 ? '#f59e0b' : total >= 40 ? '#f97316' : '#ef4444';
+            const scoreLabel = total >= 80 ? 'Отлично' : total >= 60 ? 'Хорошо' : total >= 40 ? 'Требует улучшения' : 'Критично';
+
+            const scoreItems = [
+                { label: 'Отзывы', score: scores.reviews, max: 20, color: '#6366f1' },
+                { label: 'Фотографии', score: scores.photos, max: 15, color: '#06b6d4' },
+                { label: 'Описание', score: scores.description, max: 10, color: '#10b981' },
+                { label: 'Услуги и цены', score: scores.services, max: 10, color: '#f59e0b' },
+                { label: 'Новости', score: scores.news, max: 5, color: '#8b5cf6' },
+                { label: 'Акции', score: scores.promotions, max: 5, color: '#ec4899' },
+                { label: 'Ответы на отзывы', score: scores.responses, max: 10, color: '#14b8a6' },
+                { label: 'SEO и ключевые слова', score: scores.seo, max: 15, color: '#f97316' },
+                { label: 'Полнота информации', score: scores.completeness, max: 10, color: '#64748b' },
+                { label: 'Поведенческие факторы', score: scores.behavioral, max: 20, color: '#a855f7' },
+            ];
+
+            const indexItems = [
+                { label: 'Доверие', value: indices.trust, color: '#6366f1' },
+                { label: 'Оформление', value: indices.design, color: '#06b6d4' },
+                { label: 'Активность', value: indices.activity, color: '#10b981' },
+                { label: 'Отзывы', value: indices.reviews, color: '#f59e0b' },
+                { label: 'Конкурентоспособность', value: indices.competitiveness, color: '#a855f7' },
+            ];
+
+            const html = `
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>GeoAudit — ${data.companyName || 'Отчёт'}</title>
+<link href="https://fonts.fontsource.org/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+    body { background: #0f0c29; color: white; }
+    .page {
+        width: 210mm; min-height: 297mm; padding: 20mm;
+        background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+        page-break-after: always; position: relative;
+    }
+    .page:last-child { page-break-after: auto; }
+
+    /* Cover */
+    .cover { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .logo-badge { width: 80px; height: 80px; border-radius: 20px; background: linear-gradient(135deg, #6366f1, #06b6d4); display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 900; color: white; margin-bottom: 40px; }
+    .cover-subtitle { font-size: 14px; letter-spacing: 4px; color: #6366f1; text-transform: uppercase; margin-bottom: 20px; }
+    .cover h1 { font-size: 42px; font-weight: 900; margin-bottom: 16px; }
+    .cover h2 { font-size: 26px; color: rgba(255,255,255,0.8); margin-bottom: 8px; font-weight: 600; }
+    .cover-date { font-size: 16px; color: rgba(255,255,255,0.5); margin-bottom: 60px; }
+    .score-circle {
+        width: 220px; height: 220px; border-radius: 50%;
+        background: rgba(255,255,255,0.03);
+        border: 10px solid ${scoreColor};
+        display: flex; align-items: center; justify-content: center; flex-direction: column;
+        box-shadow: 0 0 60px ${scoreColor}40;
+    }
+    .score-circle .num { font-size: 64px; font-weight: 900; }
+    .score-circle .of { font-size: 16px; color: rgba(255,255,255,0.5); }
+    .score-label { margin-top: 30px; font-size: 14px; color: rgba(255,255,255,0.4); letter-spacing: 2px; text-transform: uppercase; }
+    .cover-footer { position: absolute; bottom: 20mm; left: 0; right: 0; text-align: center; font-size: 12px; color: rgba(255,255,255,0.3); }
+
+    /* Sections */
+    h2.section-title { font-size: 28px; font-weight: 800; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 2px solid rgba(99,102,241,0.3); }
+    h3.sub-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+
+    /* Score bars */
+    .score-row { margin-bottom: 16px; }
+    .score-row-head { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
+    .score-row-head .label { color: rgba(255,255,255,0.8); }
+    .score-row-head .value { font-weight: 700; }
+    .bar { height: 10px; background: rgba(255,255,255,0.1); border-radius: 5px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 5px; }
+    .total-box { margin-top: 30px; padding: 24px; background: rgba(99,102,241,0.1); border-radius: 16px; text-align: center; border: 1px solid rgba(99,102,241,0.3); }
+    .total-box .total-num { font-size: 42px; font-weight: 900; color: ${scoreColor}; }
+    .total-box .total-label { font-size: 13px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+
+    /* Indices grid */
+    .indices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 30px; }
+    .index-card { background: rgba(255,255,255,0.05); border-radius: 16px; padding: 20px; text-align: center; border: 1px solid rgba(255,255,255,0.1); }
+    .index-card .val { font-size: 34px; font-weight: 800; }
+    .index-card .lbl { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+
+    /* AI block */
+    .ai-box { background: rgba(255,255,255,0.05); border-radius: 16px; padding: 20px; margin-bottom: 20px; border: 1px solid rgba(99,102,241,0.2); }
+    .ai-box p { color: rgba(255,255,255,0.85); font-size: 14px; line-height: 1.7; }
+
+    .list-good, .list-bad { margin-bottom: 16px; }
+    .list-good h3 { color: #10b981; }
+    .list-bad h3 { color: #ef4444; }
+    .list-good li, .list-bad li { font-size: 13px; color: rgba(255,255,255,0.8); padding: 4px 0 4px 18px; position: relative; line-height: 1.5; }
+    .list-good li::before { content: '—'; position: absolute; left: 0; color: #10b981; }
+    .list-bad li::before { content: '—'; position: absolute; left: 0; color: #ef4444; }
+    ul { list-style: none; }
+
+    /* Action plan */
+    .plan-block { margin-bottom: 24px; }
+    .plan-block h3 { font-size: 17px; font-weight: 700; margin-bottom: 12px; padding-left: 14px; }
+    .plan-block.urgent h3 { color: #ef4444; border-left: 4px solid #ef4444; }
+    .plan-block.week h3 { color: #f59e0b; border-left: 4px solid #f59e0b; }
+    .plan-block.month h3 { color: #10b981; border-left: 4px solid #10b981; }
+    .plan-item { background: rgba(255,255,255,0.05); border-radius: 12px; padding: 12px 16px; font-size: 13px; color: rgba(255,255,255,0.85); margin-bottom: 8px; }
+    .plan-block.urgent .plan-item { border-left: 3px solid #ef4444; }
+    .plan-block.week .plan-item { border-left: 3px solid #f59e0b; }
+    .plan-block.month .plan-item { border-left: 3px solid #10b981; }
+
+    .losses-box { margin-top: 24px; padding: 18px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3); border-radius: 16px; }
+    .losses-box h3 { color: #ef4444; font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+    .losses-box li { font-size: 13px; color: rgba(255,255,255,0.8); padding: 3px 0 3px 16px; position: relative; }
+    .losses-box li::before { content: '—'; position: absolute; left: 0; color: #ef4444; }
+
+    /* Company info */
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin-bottom: 30px; }
+    .info-item { font-size: 13px; }
+    .info-item .lbl { color: rgba(255,255,255,0.5); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+    .info-item .val { color: white; font-weight: 500; }
+
+    /* Print */
+    @media print {
+        @page { size: A4; margin: 0; }
+        body { background: #0f0c29 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .page { page-break-after: always; }
+        .no-print { display: none !important; }
+    }
+
+    .print-bar {
+        position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+        background: rgba(15,12,41,0.95); backdrop-filter: blur(20px);
+        padding: 16px 24px; display: flex; justify-content: space-between; align-items: center;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .print-bar h1 { font-size: 16px; font-weight: 600; }
+    .print-bar .actions { display: flex; gap: 10px; }
+    .btn { padding: 10px 20px; border-radius: 10px; border: none; cursor: pointer; font-weight: 600; font-size: 14px; font-family: inherit; transition: all 0.2s; }
+    .btn-primary { background: linear-gradient(135deg, #6366f1, #4f46e5); color: white; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(99,102,241,0.4); }
+    .btn-ghost { background: rgba(255,255,255,0.08); color: white; border: 1px solid rgba(255,255,255,0.15); }
+    .btn-ghost:hover { background: rgba(255,255,255,0.12); }
+</style>
+</head>
+<body>
+    <div class="print-bar no-print">
+        <h1>Предпросмотр отчёта — ${data.companyName || 'Компания'}</h1>
+        <div class="actions">
+            <button class="btn btn-ghost" onclick="window.close()">Закрыть</button>
+            <button class="btn btn-primary" onclick="window.print()">Печать / Сохранить PDF</button>
+        </div>
+    </div>
+
+    <!-- Page 1: Cover -->
+    <div class="page cover">
+        <div class="cover-subtitle">GeoAudit AI</div>
+        <div class="logo-badge">G</div>
+        <h1>Отчёт по аудиту</h1>
+        <h2>${data.companyName || 'Компания'}</h2>
+        <p class="cover-date">${audit.date}</p>
+        <div class="score-circle">
+            <div class="num">${total}</div>
+            <div class="of">из 100</div>
+        </div>
+        <div class="score-label">${scoreLabel}</div>
+        <div class="cover-footer">Сформировано автоматически · GeoAudit AI</div>
+    </div>
+
+    <!-- Page 2: Company info + Scores -->
+    <div class="page">
+        <h2 class="section-title">Информация о компании</h2>
+        <div class="info-grid">
+            <div class="info-item"><div class="lbl">Название</div><div class="val">${data.companyName || '—'}</div></div>
+            <div class="info-item"><div class="lbl">Сфера</div><div class="val">${data.industry || '—'}</div></div>
+            <div class="info-item"><div class="lbl">Адрес</div><div class="val">${data.address || '—'}</div></div>
+            <div class="info-item"><div class="lbl">Телефон</div><div class="val">${data.phone || '—'}</div></div>
+            <div class="info-item"><div class="lbl">Сайт</div><div class="val">${data.website || '—'}</div></div>
+            <div class="info-item"><div class="lbl">Контактное лицо</div><div class="val">${data.contactPerson || '—'}</div></div>
+        </div>
+
+        <h2 class="section-title">Детализация баллов</h2>
+        ${scoreItems.map(item => `
+            <div class="score-row">
+                <div class="score-row-head">
+                    <span class="label">${item.label}</span>
+                    <span class="value">${item.score} / ${item.max}</span>
+                </div>
+                <div class="bar"><div class="bar-fill" style="width:${(item.score / item.max) * 100}%;background:${item.color};"></div></div>
+            </div>
+        `).join('')}
+        <div class="total-box">
+            <div class="total-num">${total} / 100</div>
+            <div class="total-label">Общий балл аудита</div>
+        </div>
+    </div>
+
+    <!-- Page 3: Indices + AI -->
+    <div class="page">
+        <h2 class="section-title">Индексы</h2>
+        <div class="indices-grid">
+            ${indexItems.map(idx => `
+                <div class="index-card">
+                    <div class="val" style="color:${idx.color}">${idx.value}%</div>
+                    <div class="lbl">${idx.label}</div>
+                </div>
+            `).join('')}
+        </div>
+
+        <h2 class="section-title">AI-анализ</h2>
+        <div class="ai-box">
+            <p>${ai.summary}</p>
+        </div>
+
+        ${ai.strengths.length > 0 ? `
+        <div class="list-good">
+            <h3>Что хорошо</h3>
+            <ul>${ai.strengths.map(s => `<li>${s}</li>`).join('')}</ul>
+        </div>` : ''}
+
+        ${ai.problems.length > 0 ? `
+        <div class="list-bad">
+            <h3>Что требует внимания</h3>
+            <ul>${ai.problems.map(p => `<li>${p}</li>`).join('')}</ul>
+        </div>` : ''}
+
+        ${ai.losses.length > 0 ? `
+        <div class="losses-box">
+            <h3>Что вы теряете</h3>
+            <ul>${ai.losses.map(l => `<li>${l}</li>`).join('')}</ul>
+        </div>` : ''}
+    </div>
+
+    <!-- Page 4: Action plan -->
+    <div class="page">
+        <h2 class="section-title">План действий</h2>
+
+        ${ai.urgent.length > 0 ? `
+        <div class="plan-block urgent">
+            <h3>Срочно</h3>
+            ${ai.urgent.map(t => `<div class="plan-item">${t}</div>`).join('')}
+        </div>` : ''}
+
+        ${ai.weekTasks.length > 0 ? `
+        <div class="plan-block week">
+            <h3>В течение недели</h3>
+            ${ai.weekTasks.map(t => `<div class="plan-item">${t}</div>`).join('')}
+        </div>` : ''}
+
+        ${ai.monthTasks.length > 0 ? `
+        <div class="plan-block month">
+            <h3>В течение месяца</h3>
+            ${ai.monthTasks.map(t => `<div class="plan-item">${t}</div>`).join('')}
+        </div>` : ''}
+
+        ${ai.competitorText ? `
+        <div class="ai-box" style="margin-top: 24px;">
+            <p style="font-size: 13px; color: rgba(255,255,255,0.7);">${ai.competitorText}</p>
+        </div>` : ''}
+
+        <div style="position: absolute; bottom: 20mm; left: 20mm; right: 20mm; text-align: center; font-size: 11px; color: rgba(255,255,255,0.3); border-top: 1px solid rgba(255,255,255,0.1); padding-top: 16px;">
+            GeoAudit AI · Отчёт сформирован ${audit.date}
+        </div>
+    </div>
+
+    <script>
+        // Автопечать при загрузке (опционально)
+        // window.addEventListener('load', () => setTimeout(() => window.print(), 500));
+    <\/script>
+</body>
+</html>`;
+
+            const printWindow = window.open('', '_blank', 'width=900,height=700');
+            if (!printWindow) {
+                alert('Разрешите всплывающие окна для этого сайта, чтобы открыть отчёт.');
+                return;
+            }
+            printWindow.document.open();
+            printWindow.document.write(html);
+            printWindow.document.close();
+        }
+
+        function attachEventListeners() {
+            if (state.currentPage === 'dashboard') setTimeout(() => initDashboardCharts(), 200);
+            if (state.currentPage === 'stats') setTimeout(() => initStatsCharts(), 200);
+        }
+
+        render();
+    </script>
+</body>
+
+</html>
+```
